@@ -5,6 +5,8 @@ from database.dao import DAO
 class Model:
     def __init__(self):
         self.G = nx.Graph()
+        self.dao = DAO()
+        self._stazioni_raggiungibili = []
 
     def build_graph(self, year: int):
         """
@@ -14,6 +16,14 @@ class Model:
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
         # TODO
+        self.G.clear()
+        self.dao.get_stazioni()
+        self.dao.get_collegamenti(year)
+
+        collegamenti = self.dao.list_collegamenti
+
+        for tratta in collegamenti:
+            self.G.add_edge(tratta.id_stazione1, tratta.id_stazione2)
 
     def get_nodes(self):
         """
@@ -21,6 +31,7 @@ class Model:
         :return: lista delle stazioni presenti nel grafo.
         """
         # TODO
+        return self.G.nodes
 
     def get_num_neighbors(self, node):
         """
@@ -29,6 +40,7 @@ class Model:
         :return: numero di vicini diretti del nodo indicato
         """
         # TODO
+        return self.G.degree(node)
 
     def get_num_connected_components(self):
         """
@@ -36,6 +48,7 @@ class Model:
         :return: numero di componenti connesse
         """
         # TODO
+        return nx.number_connected_components(self.G)
 
     def get_reachable(self, start):
         """
@@ -55,3 +68,28 @@ class Model:
         """
 
         # TODO
+
+        # metodo ricorsivo
+        self._stazioni_raggiungibili.clear()
+        self.ricorsione_dfs(start)
+        return self._stazioni_raggiungibili[1:]
+
+        # metodo con bfs
+        '''
+        staz_raggiungibili = []
+        albero = nx.bfs_tree(self.G, start)
+        for nodo in albero.nodes:  #faccio questo per togliere il la stazione start di partenza dal grafo bfs
+            if nodo != start:
+                staz_raggiungibili.append(nodo)
+        return staz_raggiungibili
+        '''
+
+    def ricorsione_dfs(self,start):
+        if start in self._stazioni_raggiungibili:
+            return
+        else:
+            self._stazioni_raggiungibili.append(start)
+            vicini = nx.neighbors(self.G, start)
+            for staz in vicini:
+                if staz not in self._stazioni_raggiungibili:
+                    self.ricorsione_dfs(staz)
